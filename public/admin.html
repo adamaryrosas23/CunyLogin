@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin – User Management</title>
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="profile.css">
+</head>
+
+<body>
+
+<div class="topbar">
+    <div class="topbar-left">
+        <span class="back-arrow" onclick="goBack()">&#8592;</span>
+        <span class="topbar-title">Admin Panel</span>
+    </div>
+
+    <div class="topbar-right">
+        <input type="text" class="search-input" placeholder="Search Users">
+        <span class="topbar-icon">&#128269;</span>
+        <span class="topbar-icon">&#9776;</span>
+    </div>
+</div>
+
+
+<div class="container">
+
+    <h2 class="page-title">User Management</h2>
+
+    <div class="admin-actions">
+        <button class="danger-btn" onclick="deleteAllUsers()">Delete ALL Users</button>
+    </div>
+
+    <table class="user-table">
+        <thead>
+            <tr>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Password</th>
+                <th>Phone</th>
+                <th>Role</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="userTableBody"></tbody>
+    </table>
+
+</div>
+
+<script>
+async function loadUsers() {
+    const res = await fetch("/api/admin/users");
+    const data = await res.json();
+
+    const tbody = document.getElementById("userTableBody");
+    tbody.innerHTML = "";
+
+    data.users.forEach(user => {
+        const row = document.createElement("tr");
+
+        const masked = "••••••••";
+
+        row.innerHTML = `
+            <td>${user.fullName}</td>
+            <td>${user.email}</td>
+
+            <td>
+                <span id="pw-${user._id}">${masked}</span>
+                <button class="reveal-btn" onclick="togglePassword('${user._id}', '${user.password}')">
+                    Show
+                </button>
+            </td>
+
+            <td>${user.phone || "N/A"}</td>
+            <td>${user.role || "student"}</td>
+           
+            <td>
+                <button class="delete-btn" onclick="deleteUser('${user._id}')">Delete</button>
+                ${user.role !== "admin" ? 
+                    `<button class="promote-btn" onclick="promoteUser('${user._id}')">Make Admin</button>` 
+                : ""}
+            </td>
+        `;
+
+        tbody.appendChild(row);
+    });
+}
+
+function togglePassword(id, realPassword) {
+    const span = document.getElementById(`pw-${id}`);
+    const btn = span.nextElementSibling;
+
+    if (span.innerText === "••••••••") {
+        span.innerText = realPassword;
+        btn.innerText = "Hide";
+    } else {
+        span.innerText = "••••••••";
+        btn.innerText = "Show";
+    }
+}
+
+async function deleteUser(id) {
+    if (!confirm("Delete this user?")) return;
+
+    const res = await fetch(`/api/admin/delete-user/${id}`, {
+        method: "DELETE"
+    });
+
+    const data = await res.json();
+    alert(data.message);
+    loadUsers();
+}
+
+async function deleteAllUsers() {
+    if (!confirm("This will delete ALL users. Continue?")) return;
+
+    const res = await fetch("/api/delete-all-users", {
+        method: "POST"
+    });
+
+    const data = await res.json();
+    alert(data.message);
+    loadUsers();
+}
+
+async function promoteUser(id) {
+    const res = await fetch(`/api/admin/promote/${id}`, {
+        method: "POST"
+    });
+
+    const data = await res.json();
+    alert(data.message);
+    loadUsers();
+}
+
+function goBack() {
+    window.location.href = "dashboard.html";
+}
+
+
+loadUsers();
+</script>
+
+</body>
+</html>
